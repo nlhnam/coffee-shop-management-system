@@ -1,7 +1,11 @@
 package test;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -631,4 +635,21 @@ public class SystemTestRunner {
         }
         throw new AssertionError(msg + " (mong đợi ném " + expectedType.getSimpleName() + " nhưng không có lỗi)");
     }
+
+    private static void deleteDirectoryRecursively(Path dir) throws IOException {
+        if (!Files.exists(dir)) {
+            return;
+        }
+        try (var stream = Files.walk(dir)) {
+            stream.sorted(Comparator.reverseOrder()).forEach(path -> {
+                try {
+                    Files.deleteIfExists(path);
+                } catch (IOException e) {
+                    throw new RuntimeException("Không thể xóa tệp kiểm thử: " + path, e);
+                }
+            });
+        }
+    }
+
+    
 }
