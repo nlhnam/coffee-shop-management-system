@@ -8,19 +8,14 @@ import service.ReportService;
 import service.ReportService.PaymentMethodStat;
 import service.ReportService.PeakHourStat;
 
-import java.text.NumberFormat;
-import java.time.format.DateTimeFormatter;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Scanner;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 public class ReportMenu {
-
-    private static final NumberFormat CURRENCY_FMT = NumberFormat.getInstance(new Locale("vi", "VN"));
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final ReportService reportService;
     private final Scanner scanner;
@@ -32,7 +27,7 @@ public class ReportMenu {
 
     public void showMenu() {
         while (true) {
-            System.out.println("\n=== BÁO CÁO & THỐNG KÊ (STREAM API) ===");
+            System.out.println("\n=== BÁO CÁO & THỐNG KÊ DOANH THU ===");
             System.out.println("1. TK-01: Doanh thu n ngày gần nhất");
             System.out.println("2. TK-02: Top n sản phẩm bán chạy nhất");
             System.out.println("3. TK-03: Doanh thu theo nhân viên");
@@ -40,6 +35,7 @@ public class ReportMenu {
             System.out.println("5. TK-05: Khung giờ cao điểm");
             System.out.println("6. TK-06: Doanh thu trước giảm giá theo danh mục");
             System.out.println("7. TK-07: Sản phẩm sắp hết hàng & không bán được trong n ngày");
+            System.out.println("8. Xuất báo cáo doanh thu ra HTML (FR-11)");
             System.out.println("0. Quay lại");
             System.out.print("Chọn chức năng: ");
 
@@ -52,6 +48,7 @@ public class ReportMenu {
                 case "5" -> printPeakHour();
                 case "6" -> printRevenueByCategory();
                 case "7" -> printLowStockAndNotSold();
+                case "8" -> exportHtml();
                 case "0" -> {
                     return;
                 }
@@ -60,10 +57,6 @@ public class ReportMenu {
         }
     }
 
-    /**
-     * Tiện ích phân trang dùng chung:
-     * Hiển thị "Trang x/y", hỗ trợ nhập 'n' (next), 'p' (prev), số trang bất kỳ, hoặc 'q' (thoát).
-     */
     public static <T> void pager(
             Scanner scanner,
             String title,
@@ -141,8 +134,10 @@ public class ReportMenu {
                 scanner,
                 "TK-01: DOANH THU " + days + " NGÀY GẦN NHẤT",
                 p -> Page.of(list, p, 7),
-                r -> String.format("Ngày: %s | Số đơn PAID: %d | Doanh thu: %s đ",
-                        r.date().format(DATE_FMT), r.invoiceCount(), CURRENCY_FMT.format(r.revenue()))
+                r -> String.format("Ngày: %s | Số đơn PAID: %d | Doanh thu: %s",
+                        r.date().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+                        r.invoiceCount(),
+                        ReportService.formatCurrency(r.revenue()))
         );
     }
 
@@ -156,9 +151,9 @@ public class ReportMenu {
         }
         for (int i = 0; i < list.size(); i++) {
             ProductSales item = list.get(i);
-            System.out.printf("#%d [%s] %s - SL bán: %d - Doanh thu: %s đ%n",
+            System.out.printf("#%d [%s] %s - SL bán: %d - Doanh thu: %s%n",
                     i + 1, item.productId(), item.productName(), item.quantitySold(),
-                    CURRENCY_FMT.format(item.revenue()));
+                    ReportService.formatCurrency(item.revenue()));
         }
     }
 
@@ -169,7 +164,7 @@ public class ReportMenu {
                 scanner,
                 "TK-03: DOANH THU THEO NHÂN VIÊN",
                 p -> Page.of(rows, p, 5),
-                e -> String.format("- %s: %s đ", e.getKey(), CURRENCY_FMT.format(e.getValue()))
+                e -> String.format("- %s: %s", e.getKey(), ReportService.formatCurrency(e.getValue()))
         );
     }
 
@@ -195,7 +190,7 @@ public class ReportMenu {
                 scanner,
                 "TK-06: DOANH THU TRƯỚC GIẢM GIÁ THEO DANH MỤC",
                 p -> Page.of(rows, p, 5),
-                e -> String.format("- %s: %s đ", e.getKey(), CURRENCY_FMT.format(e.getValue()))
+                e -> String.format("- %s: %s", e.getKey(), ReportService.formatCurrency(e.getValue()))
         );
     }
 
@@ -216,10 +211,20 @@ public class ReportMenu {
 
         pager(
                 scanner,
-                "TK-07B: SẢN PHẨM KHÔNG BÁN ĐƯỢC TRONG " + days + " NGÀY",
+                "TK-07B: SẢN PHẨM SELLING KHÔNG BÁN ĐƯỢC TRONG " + days + " NGÀY",
                 p -> Page.of(notSold, p, 5),
                 prod -> String.format("[%s] %s - Tồn kho: %d",
                         prod.getId(), prod.getName(), prod.getStock())
         );
+    }
+
+    private void exportHtml() {
+        int days = readPositiveInt("Nhập số ngày thống kê cho báo cáo HTML", 7);
+        System.out.print("Đường dẫn file xuất (mặc định " + ReportService.DEFAULT_HTML_REPORT_PATH + "): ");
+        String pathInput = scanner.nextLine().trim();
+        String outputPath = pathInput.isEmpty() ? ReportService.DEFAULT_HTML_REPORT_PATH : pathInput;
+
+        Path saved = reportService.exportHtmlReport(outputPath, days);
+        System.out.println("Đã xuất báo cáo HTML thành công tại: " + saved.toAbsolutePath());
     }
 }
