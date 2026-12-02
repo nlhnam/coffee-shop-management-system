@@ -4,6 +4,7 @@ import java.io.Serializable;
 
 public class Staff implements Identifiable<String>, Serializable {
     private String id;
+    private static final long serialVersionUID = 1L;
     private String name;
     private String phone;
     private StaffRole role;

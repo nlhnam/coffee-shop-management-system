@@ -29,14 +29,16 @@ public class ConsoleUI {
     private final SalesService sales;
     private final CatalogMenu catalogMenu;
     private final StaffMenu staffMenu;
+    private final ReportMenu reportMenu;
     private Staff onShift;
 
     public ConsoleUI(StaffRepository staffRepo, SalesService sales,
-                     CatalogMenu catalogMenu, StaffMenu staffMenu) {
+                     CatalogMenu catalogMenu, StaffMenu staffMenu, ReportMenu reportMenu) {
         this.staffRepo = staffRepo;
         this.sales = sales;
         this.catalogMenu = catalogMenu;
         this.staffMenu = staffMenu;
+        this.reportMenu = reportMenu;
     }
 
     public void start() {
@@ -67,7 +69,11 @@ public class ConsoleUI {
                         selectShiftStaff();
                     }
                 }
-                case 5 -> System.out.println("Chức năng Thống kê doanh thu (FR-10) đang chờ Bình hoàn thiện và ghép nối.");
+                case 5 -> {
+                    if (reportMenu != null) {
+                        reportMenu.showMenu();
+                    }
+                }
                 case 0 -> {
                     System.out.println("Đã thoát chương trình.");
                     return;

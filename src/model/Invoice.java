@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Invoice implements Identifiable<String>, Serializable {
+    private static final long serialVersionUID = 1L;
     private String id;
     private String staffId;
     private LocalDateTime createdAt;

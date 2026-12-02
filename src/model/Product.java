@@ -4,6 +4,7 @@ package model;
 import java.io.Serializable;
 
 public class Product implements Identifiable<String>, Serializable{
+    private static final long serialVersionUID = 1L;
     private String id;
     private String name;
     private String categoryId;
