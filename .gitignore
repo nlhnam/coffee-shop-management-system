@@ -45,3 +45,5 @@ application-local.properties
 # Du lieu File I/O cuc bo
 data/
 data-test/
+
+repository/
