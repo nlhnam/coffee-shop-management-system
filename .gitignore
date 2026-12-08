@@ -46,4 +46,4 @@ application-local.properties
 data/
 data-test/
 
-repository/
+reports/
