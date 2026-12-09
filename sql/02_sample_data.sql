@@ -16,11 +16,11 @@ INSERT INTO categories (id, name) VALUES
 GO
 
 /* ---------- 4 nhan vien ---------- */
-INSERT INTO staff (id, name, role) VALUES
-('NV01', N'Nguyễn Văn Nam',  'MANAGER'),
-('NV02', N'Trần Quốc Thiện', 'CASHIER'),
-('NV03', N'Lê Anh Tuấn',     'CASHIER'),
-('NV04', N'Phạm Thanh Bình', 'CASHIER');
+INSERT INTO staff (id, name, phone, role) VALUES
+('NV01', N'Nguyễn Văn Nam',  '0901234501', 'MANAGER'),
+('NV02', N'Trần Quốc Thiện', '0901234502', 'CASHIER'),
+('NV03', N'Lê Anh Tuấn',     '0901234503', 'CASHIER'),
+('NV04', N'Phạm Thanh Bình', '0901234504', 'CASHIER');
 GO
 
 /* ---------- 15 san pham ---------- */

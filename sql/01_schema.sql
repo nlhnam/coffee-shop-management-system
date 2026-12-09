@@ -29,10 +29,12 @@ GO
 
 /* ---------- 2. staff ---------- */
 CREATE TABLE staff (
-    id   VARCHAR(10)   NOT NULL,
-    name NVARCHAR(100) NOT NULL,
-    role VARCHAR(20)   NOT NULL,
+    id    VARCHAR(10)   NOT NULL,
+    name  NVARCHAR(100) NOT NULL,
+    phone VARCHAR(10)   NOT NULL,
+    role  VARCHAR(20)   NOT NULL,
     CONSTRAINT PK_staff PRIMARY KEY (id),
+    CONSTRAINT CK_staff_phone CHECK (phone LIKE '0[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'),
     CONSTRAINT CK_staff_role CHECK (role IN ('MANAGER', 'CASHIER'))
 );
 GO
