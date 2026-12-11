@@ -38,9 +38,9 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
     @Override
     public List<Invoice> findAll() {
         String sqlInvoices = """
-                SELECT id, staff_id, created_at, payment_method, discount_percent, status
+                SELECT id, staff_id, invoice_date, payment_method, discount_percent, status
                 FROM invoices
-                ORDER BY created_at DESC, id ASC
+                ORDER BY invoice_date DESC, id ASC
                 """;
         String sqlDetails = """
                 SELECT invoice_id, product_id, quantity, unit_price
@@ -86,7 +86,7 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
         }
         String cleanId = id.trim().toUpperCase();
         String sqlInv = """
-                SELECT id, staff_id, created_at, payment_method, discount_percent, status
+                SELECT id, staff_id, invoice_date, payment_method, discount_percent, status
                 FROM invoices
                 WHERE id = ?
                 """;
@@ -151,7 +151,7 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
         }
 
         String insertInvSql = """
-                INSERT INTO invoices (id, staff_id, created_at, payment_method, discount_percent, status)
+                INSERT INTO invoices (id, staff_id, invoice_date, payment_method, discount_percent, status)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """;
         String insertDetSql = """
@@ -202,7 +202,7 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
     public boolean update(Invoice entity) throws NotFoundException {
         String sql = """
                 UPDATE invoices
-                SET staff_id = ?, created_at = ?, payment_method = ?, discount_percent = ?, status = ?
+                SET staff_id = ?, invoice_date = ?, payment_method = ?, discount_percent = ?, status = ?
                 WHERE id = ?
                 """;
         try (Connection conn = DBConnect.getConnection();
@@ -272,7 +272,7 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
         String checkInvSql = "SELECT 1 FROM invoices WHERE id = ?";
         String lockProdSql = "SELECT name, stock, status FROM products WITH (UPDLOCK, ROWLOCK) WHERE id = ?";
         String insertInvSql = """
-                INSERT INTO invoices (id, staff_id, created_at, payment_method, discount_percent, status)
+                INSERT INTO invoices (id, staff_id, invoice_date, payment_method, discount_percent, status)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """;
         String insertDetSql = """
@@ -451,11 +451,11 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
 
         if (criteria != null) {
             if (criteria.from() != null) {
-                where.append(" AND CAST(i.created_at AS DATE) >= ? ");
+                where.append(" AND CAST(i.invoice_date AS DATE) >= ? ");
                 params.add(Date.valueOf(criteria.from()));
             }
             if (criteria.to() != null) {
-                where.append(" AND CAST(i.created_at AS DATE) <= ? ");
+                where.append(" AND CAST(i.invoice_date AS DATE) <= ? ");
                 params.add(Date.valueOf(criteria.to()));
             }
             if (criteria.staffId() != null && !criteria.staffId().isBlank()) {
@@ -474,16 +474,16 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
 
         InvoiceSort sort = (criteria != null && criteria.sort() != null) ? criteria.sort() : InvoiceSort.DATE_DESC;
         String orderBy = switch (sort) {
-            case DATE_ASC -> " ORDER BY i.created_at ASC, i.id ASC ";
-            case TOTAL_DESC -> " ORDER BY total_amount DESC, i.created_at DESC ";
-            case TOTAL_ASC -> " ORDER BY total_amount ASC, i.created_at DESC ";
-            case DATE_DESC -> " ORDER BY i.created_at DESC, i.id DESC ";
+            case DATE_ASC -> " ORDER BY i.invoice_date ASC, i.id ASC ";
+            case TOTAL_DESC -> " ORDER BY total_amount DESC, i.invoice_date DESC ";
+            case TOTAL_ASC -> " ORDER BY total_amount ASC, i.invoice_date DESC ";
+            case DATE_DESC -> " ORDER BY i.invoice_date DESC, i.id DESC ";
         };
 
         String countSql = "SELECT COUNT(*) FROM invoices i " + where;
         String dataSql = """
                 SELECT i.id,
-                       i.created_at,
+                       i.invoice_date,
                        COALESCE(s.name, i.staff_id) AS staff_name,
                        i.payment_method,
                        i.status,
@@ -492,7 +492,7 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
                 LEFT JOIN staff s ON i.staff_id = s.id
                 LEFT JOIN invoice_details d ON i.id = d.invoice_id
                 """ + where + """
-                GROUP BY i.id, i.created_at, i.staff_id, s.name, i.payment_method, i.discount_percent, i.status
+                GROUP BY i.id, i.invoice_date, i.staff_id, s.name, i.payment_method, i.discount_percent, i.status
                 """ + orderBy + """
                 OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
                 """;
@@ -522,7 +522,7 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
                     while (rs.next()) {
                         items.add(new InvoiceSummary(
                                 rs.getString("id"),
-                                rs.getTimestamp("created_at").toLocalDateTime(),
+                                rs.getTimestamp("invoice_date").toLocalDateTime(),
                                 rs.getString("staff_name"),
                                 PaymentMethod.valueOf(rs.getString("payment_method")),
                                 InvoiceStatus.valueOf(rs.getString("status")),
@@ -602,7 +602,7 @@ public class JdbcInvoiceRepository implements InvoiceRepository {
     private static Invoice mapInvoiceHeader(ResultSet rs) throws SQLException {
         String id = rs.getString("id");
         String staffId = rs.getString("staff_id");
-        LocalDateTime createdAt = rs.getTimestamp("created_at").toLocalDateTime();
+        LocalDateTime createdAt = rs.getTimestamp("invoice_date").toLocalDateTime();
         PaymentMethod method = PaymentMethod.valueOf(rs.getString("payment_method"));
         int discount = rs.getInt("discount_percent");
         InvoiceStatus status = InvoiceStatus.valueOf(rs.getString("status"));

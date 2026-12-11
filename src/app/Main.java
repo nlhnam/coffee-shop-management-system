@@ -4,22 +4,29 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
+import exception.BusinessException;
 import exception.DataAccessException;
 import exception.DuplicateIdException;
+import exception.NotFoundException;
 import repository.Repositories.CategoryRepository;
 import repository.Repositories.InvoiceRepository;
 import repository.Repositories.ProductRepository;
 import repository.Repositories.StaffRepository;
-import repository.file.FileInvoiceRepository;
-import repository.file.FileStaffRepository; 
-import repository.file.FileProductRepository;
 import repository.file.FileCategoryRepository;
+import repository.file.FileInvoiceRepository;
+import repository.file.FileProductRepository;
+import repository.file.FileStaffRepository;
+import repository.jdbc.JdbcCategoryRepository;
+import repository.jdbc.JdbcInvoiceRepository;
+import repository.jdbc.JdbcProductRepository;
+import repository.jdbc.JdbcStaffRepository;
 import repository.memory.InMemoryCategoryRepository;
 import repository.memory.InMemoryInvoiceRepository;
 import repository.memory.InMemoryProductRepository;
 import repository.memory.InMemoryStaffRepository;
 import service.CatalogService;
 import service.MigrationService;
+import service.MigrationService.MigrationReport;
 import service.ReportService;
 import service.SalesService;
 import service.SampleData;
@@ -30,12 +37,6 @@ import ui.ConsoleUI;
 import ui.Input;
 import ui.ReportMenu;
 import ui.StaffMenu;
-import repository.jdbc.JdbcCategoryRepository;
-import repository.jdbc.JdbcInvoiceRepository;
-import repository.jdbc.JdbcProductRepository;
-import repository.jdbc.JdbcStaffRepository;
-import service.MigrationService;
-import service.MigrationService.MigrationReport;
 
 public class Main {
     public static void main(String[] args) {
@@ -48,10 +49,10 @@ public class Main {
         }
 
         System.out.println("==================================================");
-        System.out.println("   HỆ THỐNG QUẢN LÝ QUÁN CÀ PHÊ & POS (GIAI ĐOẠN 1)");
+        System.out.println("   HỆ THỐNG QUẢN LÝ QUÁN CÀ PHÊ & POS (MỐC 2)");
         System.out.println("==================================================");
         int storageMode = Input.integer(
-                "Chọn nguồn dữ liệu (1. File data/*.dat | 2. RAM In-Memory): ", 1, 2);
+                "Chọn nguồn dữ liệu (1. File data/*.dat | 2. RAM In-Memory | 3. SQL Server): ", 1, 3);
 
         CategoryRepository categoryRepo;
         ProductRepository productRepo;
@@ -59,29 +60,52 @@ public class Main {
         InvoiceRepository invoiceRepo;
 
         try {
-            if (storageMode == 1) {
-                categoryRepo = new FileCategoryRepository("data/categories.dat");
-                productRepo = new FileProductRepository("data/products.dat");
-                staffRepo = new FileStaffRepository("data/staff.dat");
-                invoiceRepo = new FileInvoiceRepository("data/invoices.dat", productRepo, staffRepo);
+            switch (storageMode) {
+                case 1 -> {
+                    categoryRepo = new FileCategoryRepository("data/categories.dat");
+                    productRepo = new FileProductRepository("data/products.dat");
+                    staffRepo = new FileStaffRepository("data/staff.dat");
+                    invoiceRepo = new FileInvoiceRepository("data/invoices.dat", productRepo, staffRepo);
 
-                if (categoryRepo.findAll().isEmpty()
-                        && staffRepo.findAll().isEmpty()
-                        && productRepo.findAll().isEmpty()
-                        && invoiceRepo.findAll().isEmpty()) {
-                    SampleData.seed(categoryRepo, staffRepo, productRepo, invoiceRepo);
-                    System.out.println("Đã khởi tạo dữ liệu mẫu lần đầu vào thư mục data/.");
-                } else {
-                    System.out.println("Đã nạp dữ liệu hiện có từ thư mục data/.");
+                    if (categoryRepo.findAll().isEmpty()
+                            && staffRepo.findAll().isEmpty()
+                            && productRepo.findAll().isEmpty()
+                            && invoiceRepo.findAll().isEmpty()) {
+                        SampleData.seed(categoryRepo, staffRepo, productRepo, invoiceRepo);
+                        System.out.println("Đã khởi tạo dữ liệu mẫu lần đầu vào thư mục data/.");
+                    } else {
+                        System.out.println("Đã nạp dữ liệu hiện có từ thư mục data/.");
+                    }
                 }
-            } else {
-                categoryRepo = new InMemoryCategoryRepository();
-                productRepo = new InMemoryProductRepository();
-                staffRepo = new InMemoryStaffRepository();
-                invoiceRepo = new InMemoryInvoiceRepository(productRepo, staffRepo);
-                SampleData.seed(categoryRepo, staffRepo, productRepo, invoiceRepo);
+                case 2 -> {
+                    categoryRepo = new InMemoryCategoryRepository();
+                    productRepo = new InMemoryProductRepository();
+                    staffRepo = new InMemoryStaffRepository();
+                    invoiceRepo = new InMemoryInvoiceRepository(productRepo, staffRepo);
+                    SampleData.seed(categoryRepo, staffRepo, productRepo, invoiceRepo);
+                }
+                default -> {
+                    categoryRepo = new JdbcCategoryRepository();
+                    productRepo = new JdbcProductRepository();
+                    staffRepo = new JdbcStaffRepository();
+                    invoiceRepo = new JdbcInvoiceRepository();
+
+                    if (Input.confirm("Bạn có muốn đồng bộ (Migration) dữ liệu từ File data/*.dat sang SQL Server không?")) {
+                        CategoryRepository fileCat = new FileCategoryRepository("data/categories.dat");
+                        ProductRepository fileProd = new FileProductRepository("data/products.dat");
+                        StaffRepository fileStaff = new FileStaffRepository("data/staff.dat");
+                        InvoiceRepository fileInv = new FileInvoiceRepository("data/invoices.dat", fileProd, fileStaff);
+
+                        MigrationService migrationService = new MigrationService();
+                        MigrationReport report = migrationService.migrate(
+                                fileCat, fileStaff, fileProd, fileInv,
+                                categoryRepo, staffRepo, productRepo, invoiceRepo
+                        );
+                        System.out.println(report);
+                    }
+                }
             }
-        } catch (DuplicateIdException | DataAccessException e) {
+        } catch (DuplicateIdException | BusinessException | NotFoundException | DataAccessException e) {
             System.out.println("Lỗi khởi tạo dữ liệu: " + e.getMessage());
             return;
         }
@@ -94,7 +118,7 @@ public class Main {
         CatalogMenu catalogMenu = new CatalogMenu(catalogService);
         StaffMenu staffMenu = new StaffMenu(staffService);
         ReportMenu reportMenu = new ReportMenu(reportService, new Scanner(System.in));
-        MigrationService migrationService = new MigrationService();
+
         ConsoleUI consoleUI = new ConsoleUI(staffRepo, salesService, catalogMenu, staffMenu, reportMenu);
         consoleUI.start();
     }
