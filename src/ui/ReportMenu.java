@@ -14,7 +14,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Scanner;
 import java.util.function.Function;
-
+import annotation.Author;
+@Author(
+        name = "Bình",
+        branch = "feat/report",
+        task = "7 thống kê Stream API (FR-10, BR-08) & Xuất báo cáo HTML UTF-8 (FR-11)"
+)
 public class ReportMenu {
 
     private final ReportService reportService;

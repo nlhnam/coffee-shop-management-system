@@ -2,6 +2,12 @@ package model;
 
 import java.util.Collections;
 import java.util.List;
+import annotation.Author;
+@Author(
+        name = "Bình",
+        branch = "feat/report",
+        task = "7 thống kê Stream API (FR-10, BR-08) & Xuất báo cáo HTML UTF-8 (FR-11)"
+)
 
 public record Page<T>(
         List<T> items,
