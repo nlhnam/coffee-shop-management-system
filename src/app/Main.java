@@ -19,6 +19,7 @@ import repository.memory.InMemoryInvoiceRepository;
 import repository.memory.InMemoryProductRepository;
 import repository.memory.InMemoryStaffRepository;
 import service.CatalogService;
+import service.MigrationService;
 import service.ReportService;
 import service.SalesService;
 import service.SampleData;
@@ -29,6 +30,12 @@ import ui.ConsoleUI;
 import ui.Input;
 import ui.ReportMenu;
 import ui.StaffMenu;
+import repository.jdbc.JdbcCategoryRepository;
+import repository.jdbc.JdbcInvoiceRepository;
+import repository.jdbc.JdbcProductRepository;
+import repository.jdbc.JdbcStaffRepository;
+import service.MigrationService;
+import service.MigrationService.MigrationReport;
 
 public class Main {
     public static void main(String[] args) {
@@ -87,7 +94,7 @@ public class Main {
         CatalogMenu catalogMenu = new CatalogMenu(catalogService);
         StaffMenu staffMenu = new StaffMenu(staffService);
         ReportMenu reportMenu = new ReportMenu(reportService, new Scanner(System.in));
-
+        MigrationService migrationService = new MigrationService();
         ConsoleUI consoleUI = new ConsoleUI(staffRepo, salesService, catalogMenu, staffMenu, reportMenu);
         consoleUI.start();
     }
