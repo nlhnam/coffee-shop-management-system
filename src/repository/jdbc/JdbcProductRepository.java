@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import annotation.Author;
 import exception.DataAccessException;
 import exception.DuplicateIdException;
 import exception.NotFoundException;
@@ -19,6 +20,11 @@ import model.Page;
 import model.Product;
 import model.ProductStatus;
 import repository.Repositories.ProductRepository;
+@Author(
+        name = "Thiện",
+        branch = "feat/catalog",
+        task = "Quản lý Danh mục & Sản phẩm (FR-01, FR-02), Nhập kho lô (FR-07)"
+)
 
 public class JdbcProductRepository implements ProductRepository {
 

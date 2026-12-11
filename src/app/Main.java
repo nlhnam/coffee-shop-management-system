@@ -4,6 +4,8 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
+import annotation.Author;
+import annotation.AuthorInspector;
 import exception.BusinessException;
 import exception.DataAccessException;
 import exception.DuplicateIdException;
@@ -37,6 +39,11 @@ import ui.ConsoleUI;
 import ui.Input;
 import ui.ReportMenu;
 import ui.StaffMenu;
+@Author(
+        name = "Nam",
+        branch = "feat/sales",
+        task = "Kiến trúc hệ thống, Bán hàng/Hủy đơn (FR-05, FR-06), Di trú dữ liệu (FR-14)"
+)
 
 public class Main {
     public static void main(String[] args) {
@@ -49,7 +56,7 @@ public class Main {
         }
 
         System.out.println("==================================================");
-        System.out.println("   HỆ THỐNG QUẢN LÝ QUÁN CÀ PHÊ & POS (MỐC 2)");
+        System.out.println("   HỆ THỐNG QUẢN LÝ QUÁN CÀ PHÊ & POS ");
         System.out.println("==================================================");
         int storageMode = Input.integer(
                 "Chọn nguồn dữ liệu (1. File data/*.dat | 2. RAM In-Memory | 3. SQL Server): ", 1, 3);
@@ -120,6 +127,20 @@ public class Main {
         ReportMenu reportMenu = new ReportMenu(reportService, new Scanner(System.in));
 
         ConsoleUI consoleUI = new ConsoleUI(staffRepo, salesService, catalogMenu, staffMenu, reportMenu);
+        AuthorInspector.printAuthorTable(
+        app.Main.class,
+        service.SalesService.class,
+        service.MigrationService.class,
+        repository.jdbc.JdbcInvoiceRepository.class,
+        service.CatalogService.class,
+        repository.jdbc.JdbcProductRepository.class,
+        service.StaffService.class,
+        test.SystemTestRunner.class,
+        service.ReportService.class,
+        ui.ReportMenu.class,
+        repository.file.FileRepository.class,
+        repository.jdbc.DBConnect.class
+);
         consoleUI.start();
     }
 }

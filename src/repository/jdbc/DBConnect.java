@@ -9,6 +9,13 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
+import annotation.Author;
+@Author(
+        name = "Tín",
+        branch = "feat/db-core",
+        task = "Lưu trữ File .dat/.bak (FR-12, NFR-05), CSDL SQL Server & JDBC Core (FR-13)"
+)
+
 /**
  * Tao ket noi JDBC toi SQL Server (CSDL cafe_pos).
  * Doc cau hinh tu tep db.properties o thu muc goc du an.

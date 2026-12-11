@@ -14,11 +14,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import annotation.Author;
 import exception.DataAccessException;
 import exception.DuplicateIdException;
 import exception.NotFoundException;
 import model.Identifiable;
 import repository.GenericRepository;
+@Author(
+        name = "Tín",
+        branch = "feat/db-core",
+        task = "Lưu trữ File .dat/.bak (FR-12, NFR-05), CSDL SQL Server & JDBC Core (FR-13)"
+)
 
 /**
  * Lớp nền lưu trữ file nhị phân (FR-12, NFR-05).
