@@ -58,8 +58,10 @@ import service.SampleData;
 import service.StaffService;
 
 /**
- * Bộ kiểm thử tự động toàn diện cho Coffee Shop Management & POS System (Mốc 1).
- * Bao phủ đầy đủ FR-01..FR-12, BR-01..BR-08, NFR-05 và các kịch bản nghiệm thu Giai đoạn 1.
+ * Bộ kiểm thử tự động toàn diện cho Coffee Shop Management & POS System (Mốc
+ * 1).
+ * Bao phủ đầy đủ FR-01..FR-12, BR-01..BR-08, NFR-05 và các kịch bản nghiệm thu
+ * Giai đoạn 1.
  */
 public class SystemTestRunner {
 
@@ -98,29 +100,38 @@ public class SystemTestRunner {
         System.out.println("=========================================================================");
 
         // 1. SampleData
-        runTest("SD-01: Nạp dữ liệu mẫu SampleData (4 DM, 4 NV, 15 SP, 30 HĐ)", () -> {
+        runTest("SD-01: Nạp dữ liệu mẫu SampleData (4 DM, 5 NV, 15 SP, 30 HĐ)", () -> {
             TestContext ctx = new TestContext();
             assertEquals(4, ctx.catalogService.getAllCategories().size(), "Số lượng danh mục");
-            assertEquals(4, ctx.staffService.getAllStaff().size(), "Số lượng nhân viên");
+            assertEquals(5, ctx.staffService.getAllStaff().size(), "Số lượng nhân viên");
             assertEquals(15, ctx.catalogService.getAllProducts().size(), "Số lượng sản phẩm");
             assertEquals(30, ctx.invoiceRepo.findAll().size(), "Số lượng hóa đơn lịch sử");
-            assertEquals(6, ctx.catalogService.findProductById("SP03").orElseThrow().getStock(), "Tồn kho SP03 giữ nguyên");
+            assertEquals(6, ctx.catalogService.findProductById("SP03").orElseThrow().getStock(),
+                    "Tồn kho SP03 giữ nguyên");
         });
 
         // 2. Model Validation (BR-01, BR-02, BR-05)
         runTest("BR-02a: Kiểm tra ràng buộc đầu vào Category, Product, Staff", () -> {
-            assertThrows(IllegalArgumentException.class, () -> new Category("ABC", "Sai mã"), "Mã danh mục phải dạng DM01");
+            assertThrows(IllegalArgumentException.class, () -> new Category("ABC", "Sai mã"),
+                    "Mã danh mục phải dạng DM01");
             assertThrows(IllegalArgumentException.class, () -> new Category("DM09", "   "), "Tên danh mục rỗng");
-            assertThrows(IllegalArgumentException.class, () -> new Product("SP1", "Lỗi", "DM01", 10000, 5, ProductStatus.SELLING), "Mã SP phải >= 4 ký tự");
-            assertThrows(IllegalArgumentException.class, () -> new Product("SP99", "Giá âm", "DM01", 0, 5, ProductStatus.SELLING), "Giá phải > 0");
-            assertThrows(IllegalArgumentException.class, () -> new Product("SP99", "Tồn âm", "DM01", 10000, -1, ProductStatus.SELLING), "Tồn kho >= 0");
-            assertThrows(IllegalArgumentException.class, () -> new Staff("NV1", "An", "0901234567", StaffRole.CASHIER), "Mã NV phải dạng NV01");
-            assertThrows(IllegalArgumentException.class, () -> new Staff("NV99", "An", "1901234567", StaffRole.CASHIER), "SĐT phải bắt đầu bằng 0");
-            assertThrows(IllegalArgumentException.class, () -> new Staff("NV99", "An", "090123456", StaffRole.CASHIER), "SĐT phải đủ 10 số");
+            assertThrows(IllegalArgumentException.class,
+                    () -> new Product("SP1", "Lỗi", "DM01", 10000, 5, ProductStatus.SELLING), "Mã SP phải >= 4 ký tự");
+            assertThrows(IllegalArgumentException.class,
+                    () -> new Product("SP99", "Giá âm", "DM01", 0, 5, ProductStatus.SELLING), "Giá phải > 0");
+            assertThrows(IllegalArgumentException.class,
+                    () -> new Product("SP99", "Tồn âm", "DM01", 10000, -1, ProductStatus.SELLING), "Tồn kho >= 0");
+            assertThrows(IllegalArgumentException.class, () -> new Staff("NV1", "An", "0901234567", StaffRole.CASHIER),
+                    "Mã NV phải dạng NV01");
+            assertThrows(IllegalArgumentException.class, () -> new Staff("NV99", "An", "1901234567", StaffRole.CASHIER),
+                    "SĐT phải bắt đầu bằng 0");
+            assertThrows(IllegalArgumentException.class, () -> new Staff("NV99", "An", "090123456", StaffRole.CASHIER),
+                    "SĐT phải đủ 10 số");
         });
 
         runTest("BR-02b: Kiểm tra Invoice giảm giá (0-50%) và cộng dồn món trùng", () -> {
-            Invoice inv = new Invoice("HD-TEST-01", "NV01", java.time.LocalDateTime.now(), PaymentMethod.CASH, 10, InvoiceStatus.PAID);
+            Invoice inv = new Invoice("HD-TEST-01", "NV01", java.time.LocalDateTime.now(), PaymentMethod.CASH, 10,
+                    InvoiceStatus.PAID);
             assertThrows(IllegalArgumentException.class, () -> inv.setDiscountPercent(-1), "Giảm giá < 0%");
             assertThrows(IllegalArgumentException.class, () -> inv.setDiscountPercent(51), "Giảm giá > 50%");
 
@@ -135,12 +146,15 @@ public class SystemTestRunner {
         // 3. FR-01 & FR-02: Danh mục & Sản phẩm
         runTest("FR-01 & BR-06: CRUD Danh mục, chặn trùng mã & chặn xóa DM còn sản phẩm", () -> {
             TestContext ctx = new TestContext();
-            assertThrows(DuplicateIdException.class, () -> ctx.catalogService.addCategory(new Category("DM01", "Trùng")), "Trùng mã DM01");
-            assertThrows(BusinessException.class, () -> ctx.catalogService.deleteCategory("DM01"), "Không được xóa DM đang có SP");
+            assertThrows(DuplicateIdException.class,
+                    () -> ctx.catalogService.addCategory(new Category("DM01", "Trùng")), "Trùng mã DM01");
+            assertThrows(BusinessException.class, () -> ctx.catalogService.deleteCategory("DM01"),
+                    "Không được xóa DM đang có SP");
 
             ctx.catalogService.addCategory(new Category("DM05", "Đá xay"));
             ctx.catalogService.updateCategory(new Category("DM05", "Đồ uống đá xay"));
-            assertEquals("Đồ uống đá xay", ctx.catalogService.findCategoryById("dm05").orElseThrow().getName(), "Tìm không phân biệt hoa/thường");
+            assertEquals("Đồ uống đá xay", ctx.catalogService.findCategoryById("dm05").orElseThrow().getName(),
+                    "Tìm không phân biệt hoa/thường");
             ctx.catalogService.deleteCategory("DM05");
             assertTrue(ctx.catalogService.findCategoryById("DM05").isEmpty(), "Đã xóa DM05");
         });
@@ -148,16 +162,21 @@ public class SystemTestRunner {
         runTest("FR-02 & BR-06: CRUD Sản phẩm, đổi trạng thái, chặn xóa SP đã bán & cho phép xóa SP mới", () -> {
             TestContext ctx = new TestContext();
             assertThrows(NotFoundException.class,
-                    () -> ctx.catalogService.addProduct(new Product("SP99", "Món lạ", "DM99", 20000, 10, ProductStatus.SELLING)),
+                    () -> ctx.catalogService
+                            .addProduct(new Product("SP99", "Món lạ", "DM99", 20000, 10, ProductStatus.SELLING)),
                     "Danh mục DM99 không tồn tại");
-            assertThrows(BusinessException.class, () -> ctx.catalogService.deleteProduct("SP01"), "SP01 đã có trong HĐ không được xóa");
+            assertThrows(BusinessException.class, () -> ctx.catalogService.deleteProduct("SP01"),
+                    "SP01 đã có trong HĐ không được xóa");
 
-            ctx.catalogService.addProduct(new Product("SP20", "Matcha Latte", "DM02", 45000, 20, ProductStatus.SELLING));
+            ctx.catalogService
+                    .addProduct(new Product("SP20", "Matcha Latte", "DM02", 45000, 20, ProductStatus.SELLING));
             ctx.catalogService.toggleProductStatus("SP20");
-            assertEquals(ProductStatus.STOPPED, ctx.catalogService.findProductById("SP20").orElseThrow().getStatus(), "Chuyển sang STOPPED");
+            assertEquals(ProductStatus.STOPPED, ctx.catalogService.findProductById("SP20").orElseThrow().getStatus(),
+                    "Chuyển sang STOPPED");
 
             ctx.catalogService.updateProduct(new Product("SP20", "Matcha Uji", "DM02", 49000, 20, ProductStatus.STOPPED));
-            assertEquals(49000.0, ctx.catalogService.findProductById("SP20").orElseThrow().getPrice(), "Cập nhật giá mới");
+            assertEquals(49000.0, ctx.catalogService.findProductById("SP20").orElseThrow().getPrice(),
+                    "Cập nhật giá mới");
 
             ctx.catalogService.deleteProduct("SP20");
             assertTrue(ctx.catalogService.findProductById("SP20").isEmpty(), "Xóa SP chưa bán thành công");
@@ -169,13 +188,15 @@ public class SystemTestRunner {
             assertThrows(DuplicateIdException.class,
                     () -> ctx.staffService.addStaff(new Staff("NV01", "Trùng", "0909999999", StaffRole.CASHIER)),
                     "Trùng mã NV01");
-            assertThrows(BusinessException.class, () -> ctx.staffService.deleteStaff("NV01"), "NV01 đã lập HĐ không được xóa");
+            assertThrows(BusinessException.class, () -> ctx.staffService.deleteStaff("NV01"),
+                    "NV01 đã lập HĐ không được xóa");
 
-            ctx.staffService.addStaff(new Staff("NV05", "Hoàng Nam", "0987654321", StaffRole.MANAGER));
-            ctx.staffService.updateStaff(new Staff("NV05", "Nguyễn Lương Hoàng Nam", "0987654321", StaffRole.MANAGER));
-            assertEquals("Nguyễn Lương Hoàng Nam", ctx.staffService.findStaffById("nv05").orElseThrow().getName(), "Cập nhật tên NV05");
-            ctx.staffService.deleteStaff("NV05");
-            assertTrue(ctx.staffService.findStaffById("NV05").isEmpty(), "Xóa NV05 chưa có hóa đơn");
+            ctx.staffService.addStaff(new Staff("NV06", "Lê Minh Khoa", "0987654321", StaffRole.MANAGER));
+            ctx.staffService.updateStaff(new Staff("NV06", "Lê Minh Khoa (Quản lý)", "0987654321", StaffRole.MANAGER));
+            assertEquals("Lê Minh Khoa (Quản lý)", ctx.staffService.findStaffById("nv06").orElseThrow().getName(),
+                    "Cập nhật tên NV06");
+            ctx.staffService.deleteStaff("NV06");
+            assertTrue(ctx.staffService.findStaffById("NV06").isEmpty(), "Xóa NV06 chưa có hóa đơn");
         });
 
         // 5. FR-05: Bán hàng & Lập hóa đơn
@@ -233,7 +254,8 @@ public class SystemTestRunner {
             assertEquals(50000.0, inv.total(), "Tổng tiền lúc bán = 50,000");
 
             Product sp01 = ctx.salesService.getProduct("SP01");
-            ctx.catalogService.updateProduct(new Product(sp01.getId(), sp01.getName(), sp01.getCategoryId(), 35000, sp01.getStock(), sp01.getStatus()));
+            ctx.catalogService.updateProduct(new Product(sp01.getId(), sp01.getName(), sp01.getCategoryId(), 35000,
+                    sp01.getStock(), sp01.getStatus()));
 
             Invoice savedInv = ctx.salesService.get(inv.getId());
             assertEquals(25000.0, savedInv.getDetails().get(0).getUnitPrice(), "Đơn giá trong HĐ cũ vẫn là 25,000");
@@ -248,10 +270,12 @@ public class SystemTestRunner {
             assertEquals(initialStock - 4, ctx.salesService.getProduct("SP05").getStock(), "Đã trừ 4 sau khi bán");
 
             ctx.salesService.cancel(inv.getId());
-            assertEquals(InvoiceStatus.CANCELLED, ctx.salesService.get(inv.getId()).getStatus(), "Chuyển sang CANCELLED");
+            assertEquals(InvoiceStatus.CANCELLED, ctx.salesService.get(inv.getId()).getStatus(),
+                    "Chuyển sang CANCELLED");
             assertEquals(initialStock, ctx.salesService.getProduct("SP05").getStock(), "Hoàn trả đủ 4 vào tồn kho");
 
-            assertThrows(BusinessException.class, () -> ctx.salesService.cancel(inv.getId()), "Không cho hủy đơn đã CANCELLED");
+            assertThrows(BusinessException.class, () -> ctx.salesService.cancel(inv.getId()),
+                    "Không cho hủy đơn đã CANCELLED");
             assertEquals(initialStock, ctx.salesService.getProduct("SP05").getStock(), "Không cộng trùng tồn kho");
         });
 
@@ -300,12 +324,11 @@ public class SystemTestRunner {
                     "NV01",
                     InvoiceStatus.PAID,
                     null,
-                    InvoiceSort.TOTAL_DESC
-            );
+                    InvoiceSort.TOTAL_DESC);
             Page<InvoiceSummary> res = ctx.salesService.search(criteria, 1, 5);
             assertTrue(res.totalItems() > 0, "Tìm thấy hóa đơn PAID của NV01");
             InvoiceSummary first = res.items().get(0);
-            assertEquals("Nguyễn Văn An", first.staffName(), "Map đúng tên nhân viên NV01");
+            assertEquals("Nguyễn Lương Hoàng Nam", first.staffName(), "Map đúng tên nhân viên NV01");
             assertEquals(InvoiceStatus.PAID, first.status(), "Đúng trạng thái PAID");
             if (res.items().size() >= 2) {
                 assertTrue(res.items().get(0).total() >= res.items().get(1).total(), "Sắp xếp tổng tiền giảm dần");
@@ -338,13 +361,16 @@ public class SystemTestRunner {
             assertTrue(ctx.reportService.notSoldInDays(7) != null, "TK-07b Danh sách món chậm bán");
 
             // Kiểm tra BR-08: Bán -> doanh thu tăng; Hủy -> doanh thu hoàn về như cũ
-            double totalBefore = ctx.reportService.revenueByStaff().values().stream().mapToDouble(Double::doubleValue).sum();
+            double totalBefore = ctx.reportService.revenueByStaff().values().stream().mapToDouble(Double::doubleValue)
+                    .sum();
             Invoice newInv = ctx.salesService.checkout("NV01", Map.of("SP01", 2), PaymentMethod.CASH, 0);
-            double totalAfterSale = ctx.reportService.revenueByStaff().values().stream().mapToDouble(Double::doubleValue).sum();
+            double totalAfterSale = ctx.reportService.revenueByStaff().values().stream()
+                    .mapToDouble(Double::doubleValue).sum();
             assertEquals(totalBefore + 50000.0, totalAfterSale, "Doanh thu tăng 50,000 sau khi bán");
 
             ctx.salesService.cancel(newInv.getId());
-            double totalAfterCancel = ctx.reportService.revenueByStaff().values().stream().mapToDouble(Double::doubleValue).sum();
+            double totalAfterCancel = ctx.reportService.revenueByStaff().values().stream()
+                    .mapToDouble(Double::doubleValue).sum();
             assertEquals(totalBefore, totalAfterCancel, "BR-08: Đơn hủy không được tính vào doanh thu");
 
             // Kiểm tra FR-11: Xuất báo cáo HTML chuẩn UTF-8
@@ -353,7 +379,8 @@ public class SystemTestRunner {
                 Path htmlFile = ctx.reportService.exportHtmlReport("data-test/test-report.html", 7);
                 assertTrue(Files.exists(htmlFile), "Tạo được tệp báo cáo HTML");
                 String content = Files.readString(htmlFile);
-                assertTrue(content.contains("BÁO CÁO DOANH THU QUẦY CÀ PHÊ"), "Nội dung HTML hiển thị tiếng Việt UTF-8");
+                assertTrue(content.contains("BÁO CÁO DOANH THU QUẦY CÀ PHÊ"),
+                        "Nội dung HTML hiển thị tiếng Việt UTF-8");
             } finally {
                 deleteDirectoryRecursively(testDir);
             }
@@ -381,10 +408,11 @@ public class SystemTestRunner {
                 InvoiceRepository invFile2 = new FileInvoiceRepository("data-test/invoices.dat", prodFile2, staffFile2);
 
                 assertEquals(4, catFile2.findAll().size(), "Đọc lại 4 danh mục từ file");
-                assertEquals(4, staffFile2.findAll().size(), "Đọc lại 4 nhân viên từ file");
+                assertEquals(5, staffFile2.findAll().size(), "Đọc lại 5 nhân viên từ file");
                 assertEquals(15, prodFile2.findAll().size(), "Đọc lại 15 sản phẩm từ file");
                 assertEquals(31, invFile2.findAll().size(), "Đọc lại 31 hóa đơn từ file");
-                assertEquals(stockInitial - 3, prodFile2.findById("SP01").orElseThrow().getStock(), "Tồn kho đã trừ được lưu bền vững");
+                assertEquals(stockInitial - 3, prodFile2.findById("SP01").orElseThrow().getStock(),
+                        "Tồn kho đã trừ được lưu bền vững");
                 assertTrue(invFile2.findById(created.getId()).isPresent(), "Hóa đơn mới tồn tại trong invoices.dat");
 
                 // Hủy hóa đơn ở phiên 2 và xác minh trạng thái + hoàn kho được lưu xuống đĩa
@@ -395,8 +423,10 @@ public class SystemTestRunner {
                 StaffRepository staffFile3 = new FileStaffRepository("data-test/staff.dat");
                 InvoiceRepository invFile3 = new FileInvoiceRepository("data-test/invoices.dat", prodFile3, staffFile3);
 
-                assertEquals(stockInitial, prodFile3.findById("SP01").orElseThrow().getStock(), "Hoàn kho sau khi hủy được lưu xuống file");
-                assertEquals(InvoiceStatus.CANCELLED, invFile3.findById(created.getId()).orElseThrow().getStatus(), "Trạng thái CANCELLED được lưu xuống file");
+                assertEquals(stockInitial, prodFile3.findById("SP01").orElseThrow().getStock(),
+                        "Hoàn kho sau khi hủy được lưu xuống file");
+                assertEquals(InvoiceStatus.CANCELLED, invFile3.findById(created.getId()).orElseThrow().getStatus(),
+                        "Trạng thái CANCELLED được lưu xuống file");
             } finally {
                 deleteDirectoryRecursively(testDir);
             }
@@ -420,9 +450,9 @@ public class SystemTestRunner {
             }
         });
 
-                // 12. Kiểm thử tích hợp JDBC & TC-11 (chỉ chạy khi có db.properties hợp lệ)
+        // 12. Kiểm thử tích hợp JDBC & TC-11 (chỉ chạy khi có db.properties hợp lệ)
         runJdbcTests();
-        
+
         System.out.println("=========================================================================");
         System.out.printf("   TỔNG KẾT: %d/%d TEST PASS | %d FAIL%n", passedTests, totalTests, failedTests);
         System.out.println("=========================================================================");
@@ -444,24 +474,24 @@ public class SystemTestRunner {
         }
     }
 
-   private static void assertEquals(Object expected, Object actual, String msg) {
-    if (expected instanceof Double d1 && actual instanceof Double d2) {
-        if (Math.abs(d1 - d2) > 0.001) {
-            throw new AssertionError(msg + " (mong đợi: " + d1 + ", thực tế: " + d2 + ")");
+    private static void assertEquals(Object expected, Object actual, String msg) {
+        if (expected instanceof Double d1 && actual instanceof Double d2) {
+            if (Math.abs(d1 - d2) > 0.001) {
+                throw new AssertionError(msg + " (mong đợi: " + d1 + ", thực tế: " + d2 + ")");
+            }
+            return;
         }
-        return;
-    }
-    if ((expected instanceof Integer || expected instanceof Long)
-            && (actual instanceof Integer || actual instanceof Long)) {
-        if (((Number) expected).longValue() != ((Number) actual).longValue()) {
+        if ((expected instanceof Integer || expected instanceof Long)
+                && (actual instanceof Integer || actual instanceof Long)) {
+            if (((Number) expected).longValue() != ((Number) actual).longValue()) {
+                throw new AssertionError(msg + " (mong đợi: " + expected + ", thực tế: " + actual + ")");
+            }
+            return;
+        }
+        if (expected == null ? actual != null : !expected.equals(actual)) {
             throw new AssertionError(msg + " (mong đợi: " + expected + ", thực tế: " + actual + ")");
         }
-        return;
     }
-    if (expected == null ? actual != null : !expected.equals(actual)) {
-        throw new AssertionError(msg + " (mong đợi: " + expected + ", thực tế: " + actual + ")");
-    }
-}
 
     private static void assertTrue(boolean condition, String msg) {
         if (!condition) {
@@ -531,7 +561,8 @@ public class SystemTestRunner {
                         inv.deleteById(i.getId());
                     }
                 }
-            } catch (Exception ignored) { }
+            } catch (Exception ignored) {
+            }
             deleteQuietly(() -> prod.deleteById("SP98"));
             deleteQuietly(() -> prod.deleteById("SP99"));
             deleteQuietly(() -> staff.deleteById("NV99"));
@@ -547,7 +578,8 @@ public class SystemTestRunner {
     private static void deleteQuietly(Action a) {
         try {
             a.run();
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) {
+        }
     }
 
     private static boolean jdbcAvailable() {
@@ -566,7 +598,10 @@ public class SystemTestRunner {
         void run(JdbcFixture fx) throws Exception;
     }
 
-    /** Mỗi test: nạp dữ liệu riêng -> chạy -> luôn dọn dẹp, nên các test độc lập với nhau. */
+    /**
+     * Mỗi test: nạp dữ liệu riêng -> chạy -> luôn dọn dẹp, nên các test độc lập với
+     * nhau.
+     */
     private static void runJdbcTest(String name, FixtureCase tc) {
         runTest(name, () -> {
             JdbcFixture fx = new JdbcFixture();
@@ -581,7 +616,8 @@ public class SystemTestRunner {
 
     private static void runJdbcTests() {
         if (!jdbcAvailable()) {
-            System.out.println("[SKIP] Kiểm thử tích hợp JDBC: không có db.properties hợp lệ hoặc không kết nối được SQL Server");
+            System.out.println(
+                    "[SKIP] Kiểm thử tích hợp JDBC: không có db.properties hợp lệ hoặc không kết nối được SQL Server");
             return;
         }
 
@@ -607,7 +643,8 @@ public class SystemTestRunner {
             assertFalse(fx.prod.existsById("SP99"), "SP99 không còn trong CSDL");
         });
 
-        // JDBC-02: Transaction lập đơn (commit/rollback) & hủy đơn hoàn kho (FR-05, FR-06, BR-04, BR-07)
+        // JDBC-02: Transaction lập đơn (commit/rollback) & hủy đơn hoàn kho (FR-05,
+        // FR-06, BR-04, BR-07)
         runJdbcTest("JDBC-02 (FR-05, FR-06): Transaction lập đơn, rollback khi thiếu hàng, hủy đơn hoàn kho", fx -> {
             Invoice inv = fx.sales.checkout("NV99", Map.of("SP98", 3, "SP99", 2), PaymentMethod.CASH, 10);
             assertEquals(108000.0, inv.total(), "Tổng sau giảm 10% = (60.000 + 60.000) x 0,9");
@@ -631,7 +668,8 @@ public class SystemTestRunner {
             fx.sales.cancel(inv.getId());
             assertEquals(10, fx.prod.findById("SP98").orElseThrow().getStock(), "Hủy đơn hoàn kho SP98");
             assertEquals(5, fx.prod.findById("SP99").orElseThrow().getStock(), "Hủy đơn hoàn kho SP99");
-            assertEquals(InvoiceStatus.CANCELLED, fx.inv.findById(inv.getId()).orElseThrow().getStatus(), "Trạng thái CANCELLED");
+            assertEquals(InvoiceStatus.CANCELLED, fx.inv.findById(inv.getId()).orElseThrow().getStatus(),
+                    "Trạng thái CANCELLED");
 
             boolean cancelTwice = false;
             try {
@@ -649,8 +687,8 @@ public class SystemTestRunner {
             assertEquals(10, fx.prod.findById("SP99").orElseThrow().getStock(), "SP99: 5 + 5");
 
             Map<String, Integer> batch = new LinkedHashMap<>();
-            batch.put("SP98", 100);   // hợp lệ, nhưng phải bị hoàn tác theo cả lô
-            batch.put("SP00", 1);     // mã không tồn tại
+            batch.put("SP98", 100); // hợp lệ, nhưng phải bị hoàn tác theo cả lô
+            batch.put("SP00", 1); // mã không tồn tại
             boolean failed = false;
             try {
                 fx.prod.addStock(batch);
@@ -661,18 +699,20 @@ public class SystemTestRunner {
             assertEquals(15, fx.prod.findById("SP98").orElseThrow().getStock(), "Rollback toàn lô: SP98 giữ nguyên");
         });
 
-        // JDBC-04: Tìm kiếm & phân trang bằng SQL, JOIN hóa đơn - nhân viên (FR-08, FR-09)
+        // JDBC-04: Tìm kiếm & phân trang bằng SQL, JOIN hóa đơn - nhân viên (FR-08,
+        // FR-09)
         runJdbcTest("JDBC-04 (FR-08, FR-09): Tìm kiếm sản phẩm & tra cứu hóa đơn JOIN + phân trang SQL", fx -> {
             Page<Product> all = fx.prod.search(new ProductCriteria("kiểm thử", "DM99", null, null, null, false), 1, 10);
             assertEquals(2L, all.totalItems(), "Lọc từ khóa + danh mục ra 2 sản phẩm");
             Page<Product> low = fx.prod.search(new ProductCriteria(null, "DM99", null, null, null, true), 1, 10);
             assertEquals(1L, low.totalItems(), "Chỉ SP99 (tồn 5 < 10) là tồn thấp");
 
-            fx.sales.checkout("NV99", Map.of("SP98", 1), PaymentMethod.CASH, 0);      // 20.000
-            fx.sales.checkout("NV99", Map.of("SP99", 1), PaymentMethod.CARD, 0);      // 30.000
-            fx.sales.checkout("NV99", Map.of("SP98", 2), PaymentMethod.E_WALLET, 0);  // 40.000
+            fx.sales.checkout("NV99", Map.of("SP98", 1), PaymentMethod.CASH, 0); // 20.000
+            fx.sales.checkout("NV99", Map.of("SP99", 1), PaymentMethod.CARD, 0); // 30.000
+            fx.sales.checkout("NV99", Map.of("SP98", 2), PaymentMethod.E_WALLET, 0); // 40.000
 
-            InvoiceCriteria byStaff = new InvoiceCriteria(null, null, "NV99", InvoiceStatus.PAID, null, InvoiceSort.TOTAL_DESC);
+            InvoiceCriteria byStaff = new InvoiceCriteria(null, null, "NV99", InvoiceStatus.PAID, null,
+                    InvoiceSort.TOTAL_DESC);
             Page<InvoiceSummary> p1 = fx.inv.search(byStaff, 1, 2);
             assertEquals(3L, p1.totalItems(), "Tổng 3 hóa đơn PAID của NV99");
             assertEquals(2, p1.items().size(), "Trang 1 có 2 dòng");
@@ -681,7 +721,8 @@ public class SystemTestRunner {
             assertEquals(1, fx.inv.search(byStaff, 2, 2).items().size(), "Trang 2 có 1 dòng");
 
             LocalDate today = LocalDate.now();
-            InvoiceCriteria cardToday = new InvoiceCriteria(today, today, "NV99", null, PaymentMethod.CARD, InvoiceSort.DATE_DESC);
+            InvoiceCriteria cardToday = new InvoiceCriteria(today, today, "NV99", null, PaymentMethod.CARD,
+                    InvoiceSort.DATE_DESC);
             assertEquals(1L, fx.inv.search(cardToday, 1, 10).totalItems(), "Lọc khoảng ngày + phương thức CARD");
         });
 
@@ -705,7 +746,8 @@ public class SystemTestRunner {
                 srcStaff.insert(new Staff("NV98", "Nhân viên di trú", "0977777777", StaffRole.CASHIER));
                 srcProd.insert(new Product("SP96", "SP di trú A", "DM98", 20000, 10, ProductStatus.SELLING));
                 srcProd.insert(new Product("SP97", "SP di trú B", "DM98", 30000, 5, ProductStatus.SELLING));
-                Invoice inv = new Invoice("HDZZ0001", "NV98", LocalDateTime.now(), PaymentMethod.CASH, 0, InvoiceStatus.PAID);
+                Invoice inv = new Invoice("HDZZ0001", "NV98", LocalDateTime.now(), PaymentMethod.CASH, 0,
+                        InvoiceStatus.PAID);
                 inv.addItem("SP96", 2, 20000);
                 srcInv.insert(inv);
 
@@ -715,7 +757,8 @@ public class SystemTestRunner {
                 MigrationService.MigrationReport first = migration.migrate(
                         srcCat, srcStaff, srcProd, srcInv, dstCat, dstStaff, dstProd, dstInv);
                 assertEquals(5, first.totalMigrated(), "Lần 1 di trú 5 bản ghi (1+1+2+1)");
-                assertTrue(dstCat.existsById("DM98") && dstStaff.existsById("NV98"), "Danh mục & nhân viên đã sang SQL Server");
+                assertTrue(dstCat.existsById("DM98") && dstStaff.existsById("NV98"),
+                        "Danh mục & nhân viên đã sang SQL Server");
                 assertEquals(10, dstProd.findById("SP96").orElseThrow().getStock(), "Giữ nguyên tồn kho khi di trú");
                 assertEquals(40000.0, dstInv.findById("HDZZ0001").orElseThrow().total(), "Hóa đơn + chi tiết sang đủ");
 
