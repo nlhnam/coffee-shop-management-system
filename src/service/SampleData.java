@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import annotation.Author;
 import exception.DuplicateIdException;
 import model.Category;
 import model.Invoice;
@@ -21,6 +22,12 @@ import repository.Repositories.CategoryRepository;
 import repository.Repositories.InvoiceRepository;
 import repository.Repositories.ProductRepository;
 import repository.Repositories.StaffRepository;
+
+@Author(
+        name = "Tuấn",
+        branch = "feat/staff-ui",
+        task = "Quản lý Nhân viên & Đổi ca (FR-03, FR-04), SampleData & SystemTestRunner"
+)
 
 public class SampleData {
     public static void seed(CategoryRepository categoryRepo, StaffRepository staffRepo,

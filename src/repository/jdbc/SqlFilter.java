@@ -6,6 +6,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import annotation.Author;
+@Author(
+        name = "Tín",
+        branch = "feat/db-core",
+        task = "Lưu trữ File .dat/.bak (FR-12, NFR-05), CSDL SQL Server & JDBC Core (FR-13)"
+)
+
 /**
  * Dung menh de WHERE dong mot cach an toan (NFR-02).
  *

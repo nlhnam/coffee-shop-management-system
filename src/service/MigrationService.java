@@ -1,5 +1,6 @@
 package service;
 
+import annotation.Author;
 import exception.BusinessException;
 import exception.DuplicateIdException;
 import exception.NotFoundException;
@@ -11,6 +12,11 @@ import repository.Repositories.CategoryRepository;
 import repository.Repositories.InvoiceRepository;
 import repository.Repositories.ProductRepository;
 import repository.Repositories.StaffRepository;
+@Author(
+        name = "Nam",
+        branch = "feat/sales",
+        task = "Kiến trúc hệ thống, Bán hàng/Hủy đơn (FR-05, FR-06), Di trú dữ liệu (FR-14)"
+)
 
 public class MigrationService {
 

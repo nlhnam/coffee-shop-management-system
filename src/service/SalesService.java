@@ -21,6 +21,13 @@ import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Optional;
 
+import annotation.Author;
+@Author(
+        name = "Nam",
+        branch = "feat/sales",
+        task = "Kiến trúc hệ thống, Bán hàng/Hủy đơn (FR-05, FR-06), Di trú dữ liệu (FR-14)"
+)
+
 public class SalesService {
     private final InvoiceRepository invoiceRepo;
     private final ProductRepository productRepo;

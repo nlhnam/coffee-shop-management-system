@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import annotation.Author;
 import exception.BusinessException;
 import exception.DuplicateIdException;
 import exception.NotFoundException;
@@ -17,7 +18,11 @@ import model.ProductStatus;
 import repository.Repositories.CategoryRepository;
 import repository.Repositories.InvoiceRepository;
 import repository.Repositories.ProductRepository;
-
+@Author(
+        name = "Thiện",
+        branch = "feat/catalog",
+        task = "Quản lý Danh mục & Sản phẩm (FR-01, FR-02), Nhập kho lô (FR-07)"
+)
 public class CatalogService {
     private final CategoryRepository categoryRepo;
     private final ProductRepository productRepo;

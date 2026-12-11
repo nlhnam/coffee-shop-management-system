@@ -7,6 +7,13 @@ import java.time.format.ResolverStyle;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
+import annotation.Author;
+@Author(
+        name = "Tuấn",
+        branch = "feat/staff-ui",
+        task = "Quản lý Nhân viên & Đổi ca (FR-03, FR-04), SampleData & SystemTestRunner"
+)
+
 public class Input {
 
     private static final Scanner in = new Scanner(System.in);

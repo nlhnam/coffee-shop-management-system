@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import annotation.Author;
+import annotation.AuthorInspector;
 import exception.BusinessException;
 import exception.DuplicateIdException;
 import exception.NotFoundException;
@@ -56,7 +58,11 @@ import service.ReportService.PeakHourStat;
 import service.SalesService;
 import service.SampleData;
 import service.StaffService;
-
+@Author(
+        name = "Tuấn",
+        branch = "feat/staff-ui",
+        task = "Quản lý Nhân viên & Đổi ca (FR-03, FR-04), SampleData & SystemTestRunner"
+)
 /**
  * Bộ kiểm thử tự động toàn diện cho Coffee Shop Management & POS System (Mốc
  * 1).
@@ -84,6 +90,7 @@ public class SystemTestRunner {
             SampleData.seed(categoryRepo, staffRepo, productRepo, invoiceRepo);
         }
     }
+    
 
     @FunctionalInterface
     private interface TestCase {
@@ -96,7 +103,7 @@ public class SystemTestRunner {
         failedTests = 0;
 
         System.out.println("=========================================================================");
-        System.out.println("   KIỂM THỬ TỰ ĐỘNG HỆ THỐNG QUẢN LÝ QUÁN CÀ PHÊ (POS) - MỐC 1 SUITE");
+        System.out.println("   KIỂM THỬ TỰ ĐỘNG HỆ THỐNG QUẢN LÝ QUÁN CÀ PHÊ (POS)");
         System.out.println("=========================================================================");
 
         // 1. SampleData
