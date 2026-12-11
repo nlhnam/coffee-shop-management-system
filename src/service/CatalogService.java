@@ -24,7 +24,7 @@ public class CatalogService {
     private final InvoiceRepository invoiceRepo;
 
     public CatalogService(CategoryRepository categoryRepo, ProductRepository productRepo,
-                          InvoiceRepository invoiceRepo) {
+            InvoiceRepository invoiceRepo) {
         this.categoryRepo = categoryRepo;
         this.productRepo = productRepo;
         this.invoiceRepo = invoiceRepo;

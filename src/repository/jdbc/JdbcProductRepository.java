@@ -34,8 +34,8 @@ public class JdbcProductRepository implements ProductRepository {
         List<Product> products = new ArrayList<>();
 
         try (Connection conn = DBConnect.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
                 products.add(mapRow(rs));
@@ -59,7 +59,7 @@ public class JdbcProductRepository implements ProductRepository {
                 """;
 
         try (Connection conn = DBConnect.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, id);
 
@@ -83,7 +83,7 @@ public class JdbcProductRepository implements ProductRepository {
         String sql = "SELECT 1 FROM products WHERE id = ?";
 
         try (Connection conn = DBConnect.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, id);
 
@@ -106,7 +106,7 @@ public class JdbcProductRepository implements ProductRepository {
                 """;
 
         try (Connection conn = DBConnect.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, product.getId());
             ps.setNString(2, product.getName());
@@ -137,7 +137,7 @@ public class JdbcProductRepository implements ProductRepository {
                 """;
 
         try (Connection conn = DBConnect.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setNString(1, product.getName());
             ps.setString(2, product.getCategoryId());
@@ -166,7 +166,7 @@ public class JdbcProductRepository implements ProductRepository {
         String sql = "DELETE FROM products WHERE id = ?";
 
         try (Connection conn = DBConnect.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, id);
 
@@ -202,7 +202,7 @@ public class JdbcProductRepository implements ProductRepository {
         List<Product> products = new ArrayList<>();
 
         try (Connection conn = DBConnect.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, categoryId);
 
@@ -228,7 +228,7 @@ public class JdbcProductRepository implements ProductRepository {
         }
 
         // Tạo điều kiện WHERE động
-      SqlFilter filter = new SqlFilter();
+        SqlFilter filter = new SqlFilter();
 
         if (criteria != null) {
 
@@ -243,14 +243,14 @@ public class JdbcProductRepository implements ProductRepository {
                 filter.and(
                         "(name LIKE ? ESCAPE '\\' OR id LIKE ? ESCAPE '\\')",
                         "%" + keyword + "%",
-                        "%" + keyword + "%"
-                );
+                        "%" + keyword + "%");
             }
 
             // Lọc theo các điều kiện khác
-            filter.andIf(criteria.categoryId() != null
-                            && !criteria.categoryId().isBlank(),
-                    "category_id = ?", criteria.categoryId().trim());
+
+            if (criteria.categoryId() != null && !criteria.categoryId().isBlank()) {
+                filter.and("category_id = ?", criteria.categoryId().trim());
+            }
 
             filter.andIf(criteria.minPrice() != null,
                     "price >= ?", criteria.minPrice());
@@ -258,8 +258,9 @@ public class JdbcProductRepository implements ProductRepository {
             filter.andIf(criteria.maxPrice() != null,
                     "price <= ?", criteria.maxPrice());
 
-            filter.andIf(criteria.status() != null,
-                    "status = ?", criteria.status().name());
+            if (criteria.status() != null) {
+                filter.and("status = ?", criteria.status().name());
+            }
 
             filter.andIf(criteria.lowStockOnly(),
                     "stock < 10");
@@ -432,7 +433,6 @@ public class JdbcProductRepository implements ProductRepository {
                 rs.getString("category_id"),
                 rs.getDouble("price"),
                 rs.getInt("stock"),
-                ProductStatus.valueOf(rs.getString("status"))
-        );
+                ProductStatus.valueOf(rs.getString("status")));
     }
 }
