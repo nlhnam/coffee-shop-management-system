@@ -32,10 +32,12 @@ public class SampleData {
         categoryRepo.insert(new Category("DM03", "Sinh tố và nước ép"));
         categoryRepo.insert(new Category("DM04", "Bánh ngọt"));
 
-        staffRepo.insert(new Staff("NV01", "Nguyễn Văn An", "0901234567", StaffRole.MANAGER));
-        staffRepo.insert(new Staff("NV02", "Trần Thị Bình", "0912345678", StaffRole.CASHIER));
-        staffRepo.insert(new Staff("NV03", "Lê Văn Chí", "0923456789", StaffRole.CASHIER));
-        staffRepo.insert(new Staff("NV04", "Phạm Thị Dung", "0934567890", StaffRole.CASHIER));
+        staffRepo.insert(new Staff("NV01", "Nguyễn Lương Hoàng Nam", "0901234567", StaffRole.MANAGER));
+        staffRepo.insert(new Staff("NV02", "Nguyễn Thanh Bình", "0912345678", StaffRole.CASHIER));
+        staffRepo.insert(new Staff("NV03", "Linh Quang Thiện", "0923456789", StaffRole.CASHIER));
+        staffRepo.insert(new Staff("NV04", "Nguyễn Văn Tuấn", "0934567890", StaffRole.CASHIER));
+        staffRepo.insert(new Staff("NV05", "Nguyễn Trung Tín", "0934567891", StaffRole.CASHIER));
+
 
         List<Product> products = List.of(
                 new Product("SP01", "Cà phê đen", "DM01", 25000, 50, ProductStatus.SELLING),

@@ -1,5 +1,0 @@
-# Sao chep tep nay thanh db.properties (cung thu muc goc du an) roi dien thong tin cua ban.
-# KHONG commit db.properties len Git.
-db.url=jdbc:sqlserver://localhost:1433;databaseName=cafe_pos;encrypt=true;trustServerCertificate=true
-db.user=sa
-db.password=your_password_here
