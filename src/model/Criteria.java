@@ -4,7 +4,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.Locale;
-
+import annotation.Author;
+@Author(
+        name = "Bình",
+        branch = "feat/report",
+        task = "7 thống kê Stream API (FR-10, BR-08) & Xuất báo cáo HTML UTF-8 (FR-11)"
+)
 public final class Criteria {
 
     private Criteria() {

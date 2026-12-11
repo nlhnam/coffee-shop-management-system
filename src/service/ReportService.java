@@ -33,7 +33,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-
+import annotation.Author;
+@Author(
+        name = "Bình",
+        branch = "feat/report",
+        task = "7 thống kê Stream API (FR-10, BR-08) & Xuất báo cáo HTML UTF-8 (FR-11)"
+)
 public class ReportService {
 
     public static final String DEFAULT_HTML_REPORT_PATH = "reports/bao-cao-doanh-thu.html";
@@ -44,6 +49,7 @@ public class ReportService {
     private final ProductRepository productRepo;
     private final CategoryRepository categoryRepo;
     private final StaffRepository staffRepo;
+    
 
     public record PaymentMethodStat(
             PaymentMethod method,
