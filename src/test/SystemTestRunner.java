@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -38,11 +39,17 @@ import repository.file.FileCategoryRepository;
 import repository.file.FileInvoiceRepository;
 import repository.file.FileProductRepository;
 import repository.file.FileStaffRepository;
+import repository.jdbc.DBConnect;
+import repository.jdbc.JdbcCategoryRepository;
+import repository.jdbc.JdbcInvoiceRepository;
+import repository.jdbc.JdbcProductRepository;
+import repository.jdbc.JdbcStaffRepository;
 import repository.memory.InMemoryCategoryRepository;
 import repository.memory.InMemoryInvoiceRepository;
 import repository.memory.InMemoryProductRepository;
 import repository.memory.InMemoryStaffRepository;
 import service.CatalogService;
+import service.MigrationService;
 import service.ReportService;
 import service.ReportService.PaymentMethodStat;
 import service.ReportService.PeakHourStat;
@@ -413,6 +420,9 @@ public class SystemTestRunner {
             }
         });
 
+                // 12. Kiểm thử tích hợp JDBC & TC-11 (chỉ chạy khi có db.properties hợp lệ)
+        runJdbcTests();
+        
         System.out.println("=========================================================================");
         System.out.printf("   TỔNG KẾT: %d/%d TEST PASS | %d FAIL%n", passedTests, totalTests, failedTests);
         System.out.println("=========================================================================");
@@ -496,5 +506,234 @@ public class SystemTestRunner {
                 }
             });
         }
+    }
+
+    private static class JdbcFixture {
+        final CategoryRepository cat = new JdbcCategoryRepository();
+        final StaffRepository staff = new JdbcStaffRepository();
+        final ProductRepository prod = new JdbcProductRepository();
+        final InvoiceRepository inv = new JdbcInvoiceRepository();
+        final SalesService sales = new SalesService(inv, prod, staff);
+
+        void seed() throws Exception {
+            cleanup(); // dọn rác nếu lần chạy trước bị ngắt giữa chừng
+            cat.insert(new Category("DM99", "Danh mục kiểm thử"));
+            staff.insert(new Staff("NV99", "Nhân viên kiểm thử", "0999999999", StaffRole.CASHIER));
+            prod.insert(new Product("SP98", "SP kiểm thử A", "DM99", 20000, 10, ProductStatus.SELLING));
+            prod.insert(new Product("SP99", "SP kiểm thử B", "DM99", 30000, 5, ProductStatus.SELLING));
+        }
+
+        /** Xóa theo thứ tự khóa ngoại: hóa đơn -> sản phẩm -> nhân viên -> danh mục. */
+        void cleanup() {
+            try {
+                for (Invoice i : inv.findAll()) {
+                    if ("NV99".equalsIgnoreCase(i.getStaffId())) {
+                        inv.deleteById(i.getId());
+                    }
+                }
+            } catch (Exception ignored) { }
+            deleteQuietly(() -> prod.deleteById("SP98"));
+            deleteQuietly(() -> prod.deleteById("SP99"));
+            deleteQuietly(() -> staff.deleteById("NV99"));
+            deleteQuietly(() -> cat.deleteById("DM99"));
+        }
+    }
+
+    @FunctionalInterface
+    private interface Action {
+        void run() throws Exception;
+    }
+
+    private static void deleteQuietly(Action a) {
+        try {
+            a.run();
+        } catch (Exception ignored) { }
+    }
+
+    private static boolean jdbcAvailable() {
+        if (!Files.exists(Path.of("db.properties"))) {
+            return false;
+        }
+        try (var c = DBConnect.getConnection()) {
+            return c != null;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @FunctionalInterface
+    private interface FixtureCase {
+        void run(JdbcFixture fx) throws Exception;
+    }
+
+    /** Mỗi test: nạp dữ liệu riêng -> chạy -> luôn dọn dẹp, nên các test độc lập với nhau. */
+    private static void runJdbcTest(String name, FixtureCase tc) {
+        runTest(name, () -> {
+            JdbcFixture fx = new JdbcFixture();
+            try {
+                fx.seed();
+                tc.run(fx);
+            } finally {
+                fx.cleanup();
+            }
+        });
+    }
+
+    private static void runJdbcTests() {
+        if (!jdbcAvailable()) {
+            System.out.println("[SKIP] Kiểm thử tích hợp JDBC: không có db.properties hợp lệ hoặc không kết nối được SQL Server");
+            return;
+        }
+
+        // JDBC-01: CRUD trên SQL Server (FR-01, FR-02, FR-03)
+        runJdbcTest("JDBC-01 (FR-01..03): CRUD Danh mục, Sản phẩm, Nhân viên trên SQL Server", fx -> {
+            assertTrue(fx.cat.existsById("DM99"), "Danh mục DM99 đã được lưu vào SQL Server");
+            assertEquals(20000.0, fx.prod.findById("SP98").orElseThrow().getPrice(), "Đọc lại đúng giá SP98");
+
+            Product p = fx.prod.findById("SP98").orElseThrow();
+            p.setPrice(22000);
+            assertTrue(fx.prod.update(p), "Cập nhật sản phẩm thành công");
+            assertEquals(22000.0, fx.prod.findById("SP98").orElseThrow().getPrice(), "Giá mới được lưu xuống CSDL");
+
+            boolean duplicated = false;
+            try {
+                fx.staff.insert(new Staff("NV99", "Trùng mã", "0988888888", StaffRole.CASHIER));
+            } catch (DuplicateIdException e) {
+                duplicated = true;
+            }
+            assertTrue(duplicated, "Chặn thêm nhân viên trùng mã (DuplicateIdException)");
+
+            assertTrue(fx.prod.deleteById("SP99"), "Xóa sản phẩm chưa phát sinh hóa đơn");
+            assertFalse(fx.prod.existsById("SP99"), "SP99 không còn trong CSDL");
+        });
+
+        // JDBC-02: Transaction lập đơn (commit/rollback) & hủy đơn hoàn kho (FR-05, FR-06, BR-04, BR-07)
+        runJdbcTest("JDBC-02 (FR-05, FR-06): Transaction lập đơn, rollback khi thiếu hàng, hủy đơn hoàn kho", fx -> {
+            Invoice inv = fx.sales.checkout("NV99", Map.of("SP98", 3, "SP99", 2), PaymentMethod.CASH, 10);
+            assertEquals(108000.0, inv.total(), "Tổng sau giảm 10% = (60.000 + 60.000) x 0,9");
+            assertEquals(7, fx.prod.findById("SP98").orElseThrow().getStock(), "Trừ tồn SP98: 10 - 3");
+            assertEquals(3, fx.prod.findById("SP99").orElseThrow().getStock(), "Trừ tồn SP99: 5 - 2");
+
+            // Đơn thứ 2: SP98 đủ nhưng SP99 thiếu -> phải rollback TOÀN BỘ (kể cả SP98)
+            Map<String, Integer> cart = new LinkedHashMap<>();
+            cart.put("SP98", 1);
+            cart.put("SP99", 99);
+            boolean failed = false;
+            try {
+                fx.sales.checkout("NV99", cart, PaymentMethod.CARD, 0);
+            } catch (BusinessException e) {
+                failed = true;
+            }
+            assertTrue(failed, "Đơn thiếu hàng bị từ chối");
+            assertEquals(7, fx.prod.findById("SP98").orElseThrow().getStock(), "Rollback: SP98 không bị trừ");
+            assertEquals(3, fx.prod.findById("SP99").orElseThrow().getStock(), "Rollback: SP99 không bị trừ");
+
+            fx.sales.cancel(inv.getId());
+            assertEquals(10, fx.prod.findById("SP98").orElseThrow().getStock(), "Hủy đơn hoàn kho SP98");
+            assertEquals(5, fx.prod.findById("SP99").orElseThrow().getStock(), "Hủy đơn hoàn kho SP99");
+            assertEquals(InvoiceStatus.CANCELLED, fx.inv.findById(inv.getId()).orElseThrow().getStatus(), "Trạng thái CANCELLED");
+
+            boolean cancelTwice = false;
+            try {
+                fx.sales.cancel(inv.getId());
+            } catch (BusinessException e) {
+                cancelTwice = true;
+            }
+            assertTrue(cancelTwice, "BR-07: chặn hủy đơn lần 2");
+        });
+
+        // JDBC-03: Nhập kho theo lô bằng JDBC Batch (FR-07)
+        runJdbcTest("JDBC-03 (FR-07): Nhập kho theo lô (Batch) & Rollback toàn lô nếu có mã sai", fx -> {
+            fx.prod.addStock(Map.of("SP98", 5, "SP99", 5));
+            assertEquals(15, fx.prod.findById("SP98").orElseThrow().getStock(), "SP98: 10 + 5");
+            assertEquals(10, fx.prod.findById("SP99").orElseThrow().getStock(), "SP99: 5 + 5");
+
+            Map<String, Integer> batch = new LinkedHashMap<>();
+            batch.put("SP98", 100);   // hợp lệ, nhưng phải bị hoàn tác theo cả lô
+            batch.put("SP00", 1);     // mã không tồn tại
+            boolean failed = false;
+            try {
+                fx.prod.addStock(batch);
+            } catch (NotFoundException e) {
+                failed = true;
+            }
+            assertTrue(failed, "Lô có mã sai bị từ chối");
+            assertEquals(15, fx.prod.findById("SP98").orElseThrow().getStock(), "Rollback toàn lô: SP98 giữ nguyên");
+        });
+
+        // JDBC-04: Tìm kiếm & phân trang bằng SQL, JOIN hóa đơn - nhân viên (FR-08, FR-09)
+        runJdbcTest("JDBC-04 (FR-08, FR-09): Tìm kiếm sản phẩm & tra cứu hóa đơn JOIN + phân trang SQL", fx -> {
+            Page<Product> all = fx.prod.search(new ProductCriteria("kiểm thử", "DM99", null, null, null, false), 1, 10);
+            assertEquals(2L, all.totalItems(), "Lọc từ khóa + danh mục ra 2 sản phẩm");
+            Page<Product> low = fx.prod.search(new ProductCriteria(null, "DM99", null, null, null, true), 1, 10);
+            assertEquals(1L, low.totalItems(), "Chỉ SP99 (tồn 5 < 10) là tồn thấp");
+
+            fx.sales.checkout("NV99", Map.of("SP98", 1), PaymentMethod.CASH, 0);      // 20.000
+            fx.sales.checkout("NV99", Map.of("SP99", 1), PaymentMethod.CARD, 0);      // 30.000
+            fx.sales.checkout("NV99", Map.of("SP98", 2), PaymentMethod.E_WALLET, 0);  // 40.000
+
+            InvoiceCriteria byStaff = new InvoiceCriteria(null, null, "NV99", InvoiceStatus.PAID, null, InvoiceSort.TOTAL_DESC);
+            Page<InvoiceSummary> p1 = fx.inv.search(byStaff, 1, 2);
+            assertEquals(3L, p1.totalItems(), "Tổng 3 hóa đơn PAID của NV99");
+            assertEquals(2, p1.items().size(), "Trang 1 có 2 dòng");
+            assertEquals("Nhân viên kiểm thử", p1.items().get(0).staffName(), "JOIN staff lấy đúng tên nhân viên");
+            assertEquals(40000.0, p1.items().get(0).total(), "Sắp xếp tổng tiền giảm dần: 40.000 đứng đầu");
+            assertEquals(1, fx.inv.search(byStaff, 2, 2).items().size(), "Trang 2 có 1 dòng");
+
+            LocalDate today = LocalDate.now();
+            InvoiceCriteria cardToday = new InvoiceCriteria(today, today, "NV99", null, PaymentMethod.CARD, InvoiceSort.DATE_DESC);
+            assertEquals(1L, fx.inv.search(cardToday, 1, 10).totalItems(), "Lọc khoảng ngày + phương thức CARD");
+        });
+
+        // TC-11: Di trú File -> SQL Server, chạy 2 lần không trùng bản ghi (FR-14)
+        runTest("TC-11 (FR-14): Di trú File -> SQL Server, chạy lần 2 bỏ qua toàn bộ bản ghi đã có", () -> {
+            Path testDir = Path.of("data-test");
+            deleteDirectoryRecursively(testDir);
+
+            CategoryRepository dstCat = new JdbcCategoryRepository();
+            StaffRepository dstStaff = new JdbcStaffRepository();
+            ProductRepository dstProd = new JdbcProductRepository();
+            InvoiceRepository dstInv = new JdbcInvoiceRepository();
+            try {
+                // Nguồn: bộ File repository với dữ liệu riêng (mã khác hẳn dữ liệu thật)
+                CategoryRepository srcCat = new FileCategoryRepository("data-test/categories.dat");
+                StaffRepository srcStaff = new FileStaffRepository("data-test/staff.dat");
+                ProductRepository srcProd = new FileProductRepository("data-test/products.dat");
+                InvoiceRepository srcInv = new FileInvoiceRepository("data-test/invoices.dat", srcProd, srcStaff);
+
+                srcCat.insert(new Category("DM98", "Danh mục di trú"));
+                srcStaff.insert(new Staff("NV98", "Nhân viên di trú", "0977777777", StaffRole.CASHIER));
+                srcProd.insert(new Product("SP96", "SP di trú A", "DM98", 20000, 10, ProductStatus.SELLING));
+                srcProd.insert(new Product("SP97", "SP di trú B", "DM98", 30000, 5, ProductStatus.SELLING));
+                Invoice inv = new Invoice("HDZZ0001", "NV98", LocalDateTime.now(), PaymentMethod.CASH, 0, InvoiceStatus.PAID);
+                inv.addItem("SP96", 2, 20000);
+                srcInv.insert(inv);
+
+                MigrationService migration = new MigrationService();
+
+                // Lần 1: di trú đủ 1 DM + 1 NV + 2 SP + 1 HĐ
+                MigrationService.MigrationReport first = migration.migrate(
+                        srcCat, srcStaff, srcProd, srcInv, dstCat, dstStaff, dstProd, dstInv);
+                assertEquals(5, first.totalMigrated(), "Lần 1 di trú 5 bản ghi (1+1+2+1)");
+                assertTrue(dstCat.existsById("DM98") && dstStaff.existsById("NV98"), "Danh mục & nhân viên đã sang SQL Server");
+                assertEquals(10, dstProd.findById("SP96").orElseThrow().getStock(), "Giữ nguyên tồn kho khi di trú");
+                assertEquals(40000.0, dstInv.findById("HDZZ0001").orElseThrow().total(), "Hóa đơn + chi tiết sang đủ");
+
+                // Lần 2: mọi mã đã tồn tại -> bỏ qua hết, không trùng
+                MigrationService.MigrationReport second = migration.migrate(
+                        srcCat, srcStaff, srcProd, srcInv, dstCat, dstStaff, dstProd, dstInv);
+                assertEquals(0, second.totalMigrated(), "Lần 2 không di trú thêm bản ghi nào");
+                long copies = dstProd.findAll().stream()
+                        .filter(p -> p.getId().equals("SP96") || p.getId().equals("SP97")).count();
+                assertEquals(2L, copies, "Không bị nhân đôi sản phẩm sau khi chạy di trú 2 lần");
+            } finally {
+                deleteQuietly(() -> dstInv.deleteById("HDZZ0001"));
+                deleteQuietly(() -> dstProd.deleteById("SP96"));
+                deleteQuietly(() -> dstProd.deleteById("SP97"));
+                deleteQuietly(() -> dstStaff.deleteById("NV98"));
+                deleteQuietly(() -> dstCat.deleteById("DM98"));
+                deleteDirectoryRecursively(testDir);
+            }
+        });
     }
 }
